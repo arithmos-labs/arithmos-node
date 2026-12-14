@@ -162,6 +162,8 @@ args=(
   "--p2p-host=$P2P_HOST"
   "--p2p-port=$P2P_PORT"
   "--bootnodes=$BOOTNODES"
+  "--Xdns-enabled=true"
+  "--Xdns-update-enabled=true"
   "--rpc-http-enabled"
   "--rpc-http-host=0.0.0.0"
   "--rpc-http-port=$RPC_PORT"

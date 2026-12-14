@@ -15,8 +15,10 @@ The node software for the Arithmos network: a [Hyperledger Besu](https://github.
 
 ```
 Dockerfile.validator   Besu validator image (hyperledger/besu:26.11.3)
+Dockerfile.fullnode    Besu full node image: syncs and verifies the chain, never proposes blocks
 Dockerfile.rpc         Public RPC gateway image (Node.js)
 validator/             Validator entrypoint: volume, genesis, and key checks before Besu starts
+fullnode/              Full node entrypoint: volume, genesis, and peer checks before Besu starts
 rpc-gateway/           Read-only JSON-RPC gateway with per-client rate limits
 genesis/               Mainnet genesis (mainnet.json) and chain metadata (chain-info.json)
 devnet/                Local four-validator QBFT network for development
@@ -40,9 +42,60 @@ Settings, passed as environment variables:
 | `ARITHMOS_GENESIS_SHA256` | SHA-256 of the approved genesis file |
 | `ARITHMOS_VALIDATOR_ADDRESS` | Public address of this validator's node key |
 | `ARITHMOS_P2P_HOST`, `ARITHMOS_P2P_PORT` | Address other validators use to reach this node |
-| `ARITHMOS_BOOTNODES` | Comma-separated enode URLs of the other validators |
+| `ARITHMOS_BOOTNODES` | Comma-separated enode URLs to connect to, such as the public bootnode |
 
 Each validator needs its own key and its own volume. Private keys are generated inside the volume and are never printed, committed, or baked into an image. Besu's HTTP RPC (port `18545`) stays on the private network; only the gateway is public.
+
+## Full node
+
+A full node downloads and verifies every block but does not take part in consensus or earn rewards. Run one first: a validator candidate must be fully synced before registering at https://validators.arithmos.fun.
+
+Public bootnode:
+
+```
+enode://efbdfb884671f92ca631724473eb25618aa33a6d2e1b7832ffbe3d67dfff9e8d5c7a0b6425e669d577844e3bd337d6bfe855067ec52b4ed04f1bfafc1c799040@node.arithmos.fun:50598
+```
+
+With Docker:
+
+```
+docker build -f Dockerfile.fullnode -t arithmos-fullnode .
+docker run -d --name arithmos-fullnode \
+  -v arithmos-data:/var/lib/arithmos \
+  -p 30303:30303 -p 127.0.0.1:18545:18545 \
+  arithmos-fullnode
+```
+
+The image ships the mainnet genesis and connects to the public bootnode by default. Optional settings:
+
+| Variable | Purpose |
+| --- | --- |
+| `ARITHMOS_STATIC_NODES` | Comma-separated enode URLs to sync from (default: the public bootnode) |
+| `ARITHMOS_P2P_HOST` | Public host other nodes use to reach this node |
+| `ARITHMOS_MAX_PEERS` | Peer limit, 2 to 500 (default 60) |
+| `ARITHMOS_RPC_APIS` | JSON-RPC namespaces (default `ETH,NET,WEB3`) |
+
+With Besu directly:
+
+```
+besu --genesis-file=genesis/mainnet.json --network-id=7777002 \
+  --data-path=/var/lib/arithmos/data --sync-mode=FULL \
+  --Xdns-enabled=true --Xdns-update-enabled=true \
+  --bootnodes=enode://efbdfb884671f92ca631724473eb25618aa33a6d2e1b7832ffbe3d67dfff9e8d5c7a0b6425e669d577844e3bd337d6bfe855067ec52b4ed04f1bfafc1c799040@node.arithmos.fun:50598 \
+  --rpc-http-enabled --rpc-http-api=ETH,NET,WEB3
+```
+
+`--Xdns-enabled` lets Besu resolve the bootnode's host name. Keep port `18545` private.
+
+## Becoming a validator
+
+1. Run a full node and wait until it reaches the chain head.
+2. Run the validator image with `ARITHMOS_ACTION=keygen` to create a node key on the volume. It prints only the public validator address.
+3. Start it with `ARITHMOS_ACTION=run`, using the public bootnode as `ARITHMOS_BOOTNODES`.
+4. Register at https://validators.arithmos.fun with your operator wallet. Registration is a signed message, not a transaction.
+5. After 7 days connected with at least 95% uptime, the application becomes eligible. The active validators then vote eligible operators into the QBFT set.
+
+Once active, the block reward is paid to the validator address in every block it proposes. There is nothing to claim.
 
 ## Mainnet genesis
 

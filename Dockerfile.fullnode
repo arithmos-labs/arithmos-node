@@ -1,0 +1,18 @@
+FROM hyperledger/besu:26.11.3
+
+ENV ARITHMOS_VOLUME_DIR=/var/lib/arithmos \
+    ARITHMOS_DATA_DIR=/var/lib/arithmos/data \
+    ARITHMOS_GENESIS_FILE=/opt/arithmos/mainnet-genesis.json \
+    ARITHMOS_RPC_PORT=18545 \
+    ARITHMOS_P2P_PORT=30303
+
+COPY --chown=besu:besu genesis/mainnet.json /opt/arithmos/mainnet-genesis.json
+COPY --chown=besu:besu fullnode/entrypoint.sh /opt/arithmos/fullnode-entrypoint.sh
+
+USER root
+RUN chmod 0755 /opt/arithmos/fullnode-entrypoint.sh
+
+EXPOSE 30303 18545
+ENTRYPOINT ["/bin/bash", "/opt/arithmos/fullnode-entrypoint.sh"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD ["/bin/bash", "-lc", ": >/dev/tcp/127.0.0.1/18545"]
