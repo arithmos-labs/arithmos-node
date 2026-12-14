@@ -1,0 +1,100 @@
+# Arithmos Node
+
+The node software for the Arithmos network: a [Hyperledger Besu](https://github.com/hyperledger/besu) validator image running QBFT consensus, and the restricted public JSON-RPC gateway in front of it.
+
+| | |
+| --- | --- |
+| Chain ID | `7777002` (`0x76aaea`) |
+| Client | Hyperledger Besu `26.11.3` |
+| Consensus | QBFT (permissioned validators) |
+| Native coin | `ARITHMOS` (`ARITHM`), 18 decimals |
+| Public RPC | https://rpc.arithmos.fun |
+| Explorer | https://explorer.arithmos.fun |
+
+## Repository layout
+
+```
+Dockerfile.validator   Besu validator image (hyperledger/besu:26.11.3)
+Dockerfile.rpc         Public RPC gateway image (Node.js)
+validator/             Validator entrypoint: volume, genesis, and key checks before Besu starts
+rpc-gateway/           Read-only JSON-RPC gateway with per-client rate limits
+genesis/               Mainnet genesis (mainnet.json) and chain metadata (chain-info.json)
+devnet/                Local four-validator QBFT network for development
+scripts/               Devnet and local network test scripts
+test/                  Node.js test suite
+```
+
+## Validator
+
+The validator image wraps the official Besu image with an entrypoint that refuses to start unless it is safe to do so. It checks that:
+
+- `/var/lib/arithmos` is a mounted persistent volume, so chain data and the node key survive restarts;
+- the genesis file matches the approved SHA-256 checksum, uses Chain ID `7777002`, and defines QBFT;
+- the node key on the volume belongs to the expected validator address.
+
+Settings, passed as environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `ARITHMOS_ACTION` | `keygen` creates a node key on the volume and prints only its public address; `run` starts the validator |
+| `ARITHMOS_GENESIS_SHA256` | SHA-256 of the approved genesis file |
+| `ARITHMOS_VALIDATOR_ADDRESS` | Public address of this validator's node key |
+| `ARITHMOS_P2P_HOST`, `ARITHMOS_P2P_PORT` | Address other validators use to reach this node |
+| `ARITHMOS_BOOTNODES` | Comma-separated enode URLs of the other validators |
+
+Each validator needs its own key and its own volume. Private keys are generated inside the volume and are never printed, committed, or baked into an image. Besu's HTTP RPC (port `18545`) stays on the private network; only the gateway is public.
+
+## Mainnet genesis
+
+`genesis/mainnet.json` is the genesis file the Arithmos mainnet validators run. Its SHA-256 is:
+
+```
+bdd29d44ac6a726398ff8dcbc7a0d8f1e33c9a6dc6ae0ad7f4fc58b1c806933f
+```
+
+Set that value as `ARITHMOS_GENESIS_SHA256`; the entrypoint refuses to start with any other genesis.
+
+## RPC gateway
+
+`rpc-gateway/` serves the public endpoint. It:
+
+- allows read methods only (`eth_call`, `eth_getLogs`, `eth_getBlockByNumber`, and similar; see `PUBLIC_RPC_METHODS` in `rpc-gateway/rpc-gateway.mjs`);
+- rejects admin, debug, and validator-management methods;
+- keeps transaction submission off unless it is explicitly enabled and approved;
+- rate-limits each client (120 requests per minute, burst of 30 by default) and caps upstream concurrency;
+- limits `eth_getLogs` ranges to 4,096 blocks and bounds batch sizes.
+
+```
+ARITHMOS_RPC_UPSTREAM_URL=http://<validator-private-host>:18545 npm run start:rpc
+```
+
+Optional settings: `ARITHMOS_RPC_RATE_LIMIT_PER_MINUTE`, `ARITHMOS_RPC_RATE_LIMIT_BURST`, `ARITHMOS_TRUSTED_PROXY_IPS`, and `ARITHMOS_RPC_ACCESS_KEYS` (comma-separated keys for named server-side clients; a matching `x-arithmos-rpc-key` header skips only the per-client rate limit).
+
+## Local development network
+
+`devnet/` runs a loopback-only, four-validator Besu QBFT network (Chain ID `7777001`), with a separate local mainnet candidate. It needs Besu installed locally.
+
+```
+bash scripts/devnet.sh generate
+bash scripts/devnet.sh start
+bash scripts/devnet.sh check
+bash scripts/devnet.sh stop
+```
+
+Keys and chain data generated locally go to `generated/` and must never be used for a public network.
+
+## Tests
+
+```
+npm test
+```
+
+Node.js 22 or newer. The suite covers the RPC gateway, rate limiting, the validator entrypoint checks, and the devnet scripts.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) to report a vulnerability.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

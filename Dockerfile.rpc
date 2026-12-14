@@ -1,0 +1,15 @@
+FROM node:24-bookworm-slim
+
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8080
+
+WORKDIR /app
+
+COPY rpc-gateway/rpc-gateway.mjs ./rpc-gateway.mjs
+COPY rpc-gateway/rpc-rate-limiter.mjs ./rpc-rate-limiter.mjs
+COPY rpc-gateway/server.mjs ./server.mjs
+
+USER node
+EXPOSE 8080
+CMD ["node", "server.mjs"]

@@ -1,0 +1,20 @@
+FROM hyperledger/besu:26.11.3
+
+ENV ARITHMOS_VOLUME_DIR=/var/lib/arithmos \
+    ARITHMOS_GENESIS_FILE=/var/lib/arithmos/genesis.json \
+    ARITHMOS_GENESIS_SEED_FILE=/opt/arithmos/mainnet-genesis.json \
+    ARITHMOS_NODE_KEY_FILE=/var/lib/arithmos/key \
+    ARITHMOS_DATA_DIR=/var/lib/arithmos/data \
+    ARITHMOS_RPC_PORT=18545 \
+    ARITHMOS_P2P_PORT=30303
+
+COPY --chown=besu:besu validator/entrypoint.sh \
+  /opt/arithmos/validator-entrypoint.sh
+
+USER root
+RUN chmod 0755 /opt/arithmos/validator-entrypoint.sh
+
+EXPOSE 30303 18545
+ENTRYPOINT ["/bin/bash", "/opt/arithmos/validator-entrypoint.sh"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["/bin/bash", "-lc", "if [[ -f /var/lib/arithmos/.keygen-ready ]]; then exit 0; else : >/dev/tcp/127.0.0.1/18545; fi"]

@@ -1,0 +1,30 @@
+{
+  "testnet": {
+    "name": "Arithmos Devnet",
+    "chainId": 7777001,
+    "networkId": 7777001,
+    "nativeCurrency": {
+      "name": "ARITHMOS",
+      "symbol": "ARITHM",
+      "decimals": 18
+    },
+    "status": "local-only"
+  },
+  "mainnet": {
+    "name": "Arithmos",
+    "chainId": 7777002,
+    "networkId": 7777002,
+    "nativeCurrency": {
+      "name": "ARITHMOS",
+      "symbol": "ARITHM",
+      "decimals": 18
+    },
+    "status": "live",
+    "rpcUrls": [
+      "https://rpc.arithmos.fun"
+    ],
+    "blockExplorerUrls": [
+      "https://explorer.arithmos.fun"
+    ]
+  }
+}

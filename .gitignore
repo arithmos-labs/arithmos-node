@@ -1,0 +1,7 @@
+node_modules/
+/generated/
+/private-checkpoints/
+.env
+*.key
+*.tar
+*.tar.gz

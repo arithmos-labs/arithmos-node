@@ -1,0 +1,6 @@
+.git
+node_modules
+generated
+private-checkpoints
+test
+docs
