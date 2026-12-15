@@ -2,6 +2,8 @@
 
 The node software for the Arithmos network: a [Hyperledger Besu](https://github.com/hyperledger/besu) validator image running QBFT consensus, and the restricted public JSON-RPC gateway in front of it.
 
+Arithmos is building toward PQAI-safe consensus and execution layers: post-quantum validator signing will follow the post-quantum work for QBFT in Hyperledger Besu.
+
 | | |
 | --- | --- |
 | Chain ID | `7777002` (`0x76aaea`) |
