@@ -128,9 +128,37 @@ test("Railway validator seeds the public genesis file into its volume only when 
   assert.match(await readFile(fx.argsFile, "utf8"), /--genesis-file=/);
 
   await writeFile(genesisPath, "different genesis\n");
+  fx.env.ARITHMOS_GENESIS_SHA256 = "f".repeat(64);
   const mismatch = await run(fx);
   assert.notEqual(mismatch.status, 0);
   assert.match(mismatch.stderr, /checksum does not match/);
+});
+
+test("Railway validator upgrades the volume genesis only to the approved genesis shipped in the image", async (t) => {
+  const fx = await fixture();
+  t.after(() => rm(fx.root, { recursive: true, force: true }));
+  const genesisPath = path.join(fx.volume, "genesis.json");
+  const seedPath = path.join(fx.root, "mainnet-genesis.json");
+  const upgraded = JSON.stringify({
+    config: { chainId: 7777002, londonBlock: 0, qbft: { blockperiodseconds: 2 }, transitions: { qbft: [{ block: 15768001, blockreward: "1" }] } },
+    alloc: {},
+  });
+  await writeFile(seedPath, `${upgraded}\n`);
+  fx.env.ARITHMOS_GENESIS_SEED_FILE = seedPath;
+  const oldHash = fx.env.ARITHMOS_GENESIS_SHA256;
+
+  // The old checksum keeps the old volume genesis: shipping a new image alone changes nothing.
+  const unchanged = await run(fx);
+  assert.equal(unchanged.status, 0, unchanged.stderr);
+  assert.equal(await readFile(genesisPath, "utf8"), `${genesis}\n`);
+
+  // Approving the new checksum swaps the volume genesis for the image's copy and keeps a backup.
+  fx.env.ARITHMOS_GENESIS_SHA256 = createHash("sha256").update(`${upgraded}\n`).digest("hex");
+  const result = await run(fx);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Upgraded the volume genesis/);
+  assert.equal(await readFile(genesisPath, "utf8"), `${upgraded}\n`);
+  assert.equal(await readFile(`${genesisPath}.${oldHash}.bak`, "utf8"), `${genesis}\n`);
 });
 
 test("Railway keygen writes one private key to the mounted volume and reports only its public address", async (t) => {

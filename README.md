@@ -97,15 +97,17 @@ besu --genesis-file=genesis/mainnet.json --network-id=7777002 \
 
 Once active, the block reward is paid to the validator address in every block it proposes. There is nothing to claim.
 
+The reward is 1.2683 ARITHM per block in the first year and halves every 15,768,000 blocks (about one year) for 20 years, then stops. About 40 million ARITHM are paid out in total.
+
 ## Mainnet genesis
 
 `genesis/mainnet.json` is the genesis file the Arithmos mainnet validators run. Its SHA-256 is:
 
 ```
-bdd29d44ac6a726398ff8dcbc7a0d8f1e33c9a6dc6ae0ad7f4fc58b1c806933f
+a1a1da5ca34be19bc8f5492945cd56d2c1c89e1726844d05daf7c3b3f17952d0
 ```
 
-Set that value as `ARITHMOS_GENESIS_SHA256`; the entrypoint refuses to start with any other genesis.
+Set that value as `ARITHMOS_GENESIS_SHA256`; the entrypoint refuses to start with any other genesis. A validator whose volume still holds an earlier approved genesis switches to the one in the image when you set this checksum, and keeps the old file as a backup.
 
 ## RPC gateway
 

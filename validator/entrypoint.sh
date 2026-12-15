@@ -117,6 +117,18 @@ fi
 [[ -n "${ARITHMOS_GENESIS_SHA256:-}" && "$ARITHMOS_GENESIS_SHA256" =~ ^[a-fA-F0-9]{64}$ ]] ||
   die "ARITHMOS_GENESIS_SHA256 must contain the approved genesis checksum."
 actual_genesis_sha="$(sha256sum "$GENESIS_FILE" | awk '{print $1}')"
+# Scheduled network upgrade: when the approved checksum names the genesis shipped in this image
+# (for example new block-reward transitions), replace the copy on the volume and keep a backup.
+# Besu still refuses to start if the genesis block itself no longer matches the stored chain.
+if [[ "${actual_genesis_sha,,}" != "${ARITHMOS_GENESIS_SHA256,,}" && -f "$GENESIS_SEED_FILE" && ! -L "$GENESIS_SEED_FILE" ]]; then
+  seed_genesis_sha="$(sha256sum "$GENESIS_SEED_FILE" | awk '{print $1}')"
+  if [[ "${seed_genesis_sha,,}" == "${ARITHMOS_GENESIS_SHA256,,}" ]]; then
+    install -m 0644 "$GENESIS_FILE" "$GENESIS_FILE.$actual_genesis_sha.bak"
+    install -m 0644 "$GENESIS_SEED_FILE" "$GENESIS_FILE"
+    printf 'Upgraded the volume genesis from %s to the approved %s.\n' "$actual_genesis_sha" "$seed_genesis_sha"
+    actual_genesis_sha="$seed_genesis_sha"
+  fi
+fi
 [[ "${actual_genesis_sha,,}" == "${ARITHMOS_GENESIS_SHA256,,}" ]] ||
   die "genesis checksum does not match ARITHMOS_GENESIS_SHA256."
 grep -Eq '"chainId"[[:space:]]*:[[:space:]]*7777002([[:space:]]*[,}])' "$GENESIS_FILE" ||
