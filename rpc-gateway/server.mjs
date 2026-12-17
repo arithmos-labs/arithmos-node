@@ -10,7 +10,7 @@ function positiveInteger(value, fallback, label) {
   return parsed;
 }
 
-export function buildRailwayRpcConfig(env = process.env) {
+export function buildRpcConfig(env = process.env) {
   const rawUpstreamUrl = env.ARITHMOS_RPC_UPSTREAM_URL?.trim();
   if (!rawUpstreamUrl) {
     throw new Error("ARITHMOS_RPC_UPSTREAM_URL is required.");
@@ -78,15 +78,15 @@ export function buildRailwayRpcConfig(env = process.env) {
       "ARITHMOS_RPC_RATE_LIMIT_BURST",
     ),
     trustedProxyAddresses,
-    trustForwardedFor: env.ARITHMOS_TRUST_RAILWAY_PROXY === "true",
+    trustForwardedFor: env.ARITHMOS_TRUST_PROXY === "true",
     allowRawTransactions:
       allowRawTransactions && transactionSubmissionApproved,
     unmeteredAccessKeys,
   };
 }
 
-export function createRailwayRpcServer(env = process.env, fetchImpl = fetch) {
-  const { host, port, ...gatewayConfig } = buildRailwayRpcConfig(env);
+export function createRpcServer(env = process.env, fetchImpl = fetch) {
+  const { host, port, ...gatewayConfig } = buildRpcConfig(env);
   return {
     host,
     port,
@@ -95,7 +95,7 @@ export function createRailwayRpcServer(env = process.env, fetchImpl = fetch) {
 }
 
 function start() {
-  const { host, port, server } = createRailwayRpcServer();
+  const { host, port, server } = createRpcServer();
 
   server.once("error", (error) => {
     process.stderr.write(`Arithmos RPC gateway failed: ${error.message}\n`);

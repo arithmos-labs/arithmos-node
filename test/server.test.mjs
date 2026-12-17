@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ARITHMOS_MAINNET_CHAIN_ID_HEX,
-  buildRailwayRpcConfig,
-  createRailwayRpcServer,
+  buildRpcConfig,
+  createRpcServer,
 } from "../rpc-gateway/server.mjs";
 import { resolveClientAddress } from "../rpc-gateway/rpc-rate-limiter.mjs";
 
 const validEnvironment = {
-  ARITHMOS_RPC_UPSTREAM_URL: "http://arithmos-validator-1.railway.internal:18545",
+  ARITHMOS_RPC_UPSTREAM_URL: "http://arithmos-validator-1.internal:18545",
 };
 
-test("Railway RPC defaults to the mainnet identity and root endpoint", () => {
-  const config = buildRailwayRpcConfig(validEnvironment);
+test("The RPC gateway defaults to the mainnet identity and root endpoint", () => {
+  const config = buildRpcConfig(validEnvironment);
   assert.equal(ARITHMOS_MAINNET_CHAIN_ID_HEX, "0x76aaea");
   assert.equal(config.expectedChainId, "0x76aaea");
   assert.equal(config.basePath, "");
@@ -22,16 +22,16 @@ test("Railway RPC defaults to the mainnet identity and root endpoint", () => {
   assert.equal(config.trustForwardedFor, false);
 });
 
-test("Railway RPC requires a valid upstream URL", () => {
-  assert.throws(() => buildRailwayRpcConfig({}), /ARITHMOS_RPC_UPSTREAM_URL is required/);
+test("The RPC gateway requires a valid upstream URL", () => {
+  assert.throws(() => buildRpcConfig({}), /ARITHMOS_RPC_UPSTREAM_URL is required/);
   assert.throws(
-    () => buildRailwayRpcConfig({
+    () => buildRpcConfig({
       ARITHMOS_RPC_UPSTREAM_URL: "https://user:password@rpc.example.invalid",
     }),
     /without credentials/,
   );
   assert.throws(
-    () => buildRailwayRpcConfig({
+    () => buildRpcConfig({
       ARITHMOS_RPC_UPSTREAM_URL: "file:///etc/passwd",
     }),
     /HTTP\(S\)/,
@@ -40,14 +40,14 @@ test("Railway RPC requires a valid upstream URL", () => {
 
 test("raw transaction forwarding stays disabled until both switches are set", () => {
   assert.throws(
-    () => buildRailwayRpcConfig({
+    () => buildRpcConfig({
       ...validEnvironment,
       ARITHMOS_ALLOW_RAW_TRANSACTIONS: "true",
     }),
     /requires ARITHMOS_TX_SUBMISSION_APPROVED/,
   );
   assert.equal(
-    buildRailwayRpcConfig({
+    buildRpcConfig({
       ...validEnvironment,
       ARITHMOS_ALLOW_RAW_TRANSACTIONS: "true",
       ARITHMOS_TX_SUBMISSION_APPROVED: "true",
@@ -56,7 +56,7 @@ test("raw transaction forwarding stays disabled until both switches are set", ()
   );
 });
 
-test("Railway X-Forwarded-For uses the rightmost valid address only when trusted", () => {
+test("X-Forwarded-For uses the rightmost valid address only when trusted", () => {
   const req = {
     socket: { remoteAddress: "10.0.0.10" },
     headers: {
@@ -78,7 +78,7 @@ test("Railway X-Forwarded-For uses the rightmost valid address only when trusted
   );
 });
 
-test("Railway RPC serves health and JSON-RPC at the root path", async (t) => {
+test("The RPC gateway serves health and JSON-RPC at the root path", async (t) => {
   const mockFetch = async (_url, init) => {
     const request = JSON.parse(init.body);
     const result = request.method === "eth_chainId"
@@ -95,7 +95,7 @@ test("Railway RPC serves health and JSON-RPC at the root path", async (t) => {
       headers: { "content-type": "application/json" },
     });
   };
-  const { server } = createRailwayRpcServer(validEnvironment, mockFetch);
+  const { server } = createRpcServer(validEnvironment, mockFetch);
   server.listen(0, "127.0.0.1");
   await new Promise((resolve, reject) => {
     server.once("listening", resolve);
@@ -126,16 +126,16 @@ test("Railway RPC serves health and JSON-RPC at the root path", async (t) => {
   assert.equal((await rpcResponse.json()).result, ARITHMOS_MAINNET_CHAIN_ID_HEX);
 });
 
-test("Railway RPC reads comma-separated access keys", () => {
+test("The RPC gateway reads comma-separated access keys", () => {
   const key1 = "a".repeat(40);
   const key2 = "b".repeat(40);
-  const config = buildRailwayRpcConfig({
+  const config = buildRpcConfig({
     ARITHMOS_RPC_UPSTREAM_URL: "http://validator.internal:18545",
     ARITHMOS_RPC_ACCESS_KEYS: ` ${key1}, ${key2} ,`,
   });
   assert.deepEqual(config.unmeteredAccessKeys, [key1, key2]);
   assert.deepEqual(
-    buildRailwayRpcConfig({ ARITHMOS_RPC_UPSTREAM_URL: "http://validator.internal:18545" }).unmeteredAccessKeys,
+    buildRpcConfig({ ARITHMOS_RPC_UPSTREAM_URL: "http://validator.internal:18545" }).unmeteredAccessKeys,
     [],
   );
 });
@@ -143,7 +143,7 @@ test("Railway RPC reads comma-separated access keys", () => {
 test("adds the separate Markets access key to the unmetered keys", () => {
   const key1 = "a".repeat(40);
   const markets = "m".repeat(48);
-  const config = buildRailwayRpcConfig({
+  const config = buildRpcConfig({
     ARITHMOS_RPC_UPSTREAM_URL: "http://validator.internal:18545",
     ARITHMOS_RPC_ACCESS_KEYS: key1,
     ARITHMOS_RPC_MARKETS_ACCESS_KEY: ` ${markets} `,

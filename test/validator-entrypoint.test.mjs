@@ -13,7 +13,7 @@ const genesis = JSON.stringify({
   alloc: {},
 });
 
-test("Railway volume mounting stays in service settings, not the Dockerfile", async () => {
+test("Volume mounting stays in service settings, not the Dockerfile", async () => {
   const dockerfile = await readFile(new URL("../Dockerfile.validator", import.meta.url), "utf8");
   assert.doesNotMatch(dockerfile, /^\s*VOLUME\b/m);
 });
@@ -86,7 +86,7 @@ async function run(fx) {
   });
 }
 
-test("Railway validator requires persistent volume, approved genesis hash, and matching key", async (t) => {
+test("The validator requires persistent volume, approved genesis hash, and matching key", async (t) => {
   const fx = await fixture();
   t.after(() => rm(fx.root, { recursive: true, force: true }));
 
@@ -103,7 +103,7 @@ test("Railway validator requires persistent volume, approved genesis hash, and m
   assert.match((await readFile(fx.keyPath, "utf8")).trim(), /^[a-f0-9]{64}$/);
 });
 
-test("Railway validator fails when the data volume is not mounted", async (t) => {
+test("The validator fails when the data volume is not mounted", async (t) => {
   const fx = await fixture();
   t.after(() => rm(fx.root, { recursive: true, force: true }));
   await writeFile(fx.procMounts, "tmpfs /some/other/path tmpfs rw 0 0\n");
@@ -113,7 +113,7 @@ test("Railway validator fails when the data volume is not mounted", async (t) =>
   assert.match(result.stderr, /not a mounted persistent volume/);
 });
 
-test("Railway validator seeds the public genesis file into its volume only when absent", async (t) => {
+test("The validator seeds the public genesis file into its volume only when absent", async (t) => {
   const fx = await fixture();
   t.after(() => rm(fx.root, { recursive: true, force: true }));
   const genesisPath = path.join(fx.volume, "genesis.json");
@@ -134,7 +134,7 @@ test("Railway validator seeds the public genesis file into its volume only when 
   assert.match(mismatch.stderr, /checksum does not match/);
 });
 
-test("Railway validator upgrades the volume genesis only to the approved genesis shipped in the image", async (t) => {
+test("The validator upgrades the volume genesis only to the approved genesis shipped in the image", async (t) => {
   const fx = await fixture();
   t.after(() => rm(fx.root, { recursive: true, force: true }));
   const genesisPath = path.join(fx.volume, "genesis.json");
@@ -161,7 +161,7 @@ test("Railway validator upgrades the volume genesis only to the approved genesis
   assert.equal(await readFile(`${genesisPath}.${oldHash}.bak`, "utf8"), `${genesis}\n`);
 });
 
-test("Railway keygen writes one private key to the mounted volume and reports only its public address", async (t) => {
+test("Keygen writes one private key to the mounted volume and reports only its public address", async (t) => {
   const fx = await fixture();
   t.after(() => rm(fx.root, { recursive: true, force: true }));
   await rm(fx.keyPath);
@@ -186,7 +186,7 @@ test("Railway keygen writes one private key to the mounted volume and reports on
   assert.equal((await readFile(fx.generationCount, "utf8")).trim(), "generated");
 });
 
-test("Railway validator rejects wrong chain ID, genesis checksum, or key address", async (t) => {
+test("The validator rejects wrong chain ID, genesis checksum, or key address", async (t) => {
   const fx = await fixture();
   t.after(() => rm(fx.root, { recursive: true, force: true }));
 
