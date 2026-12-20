@@ -2,7 +2,7 @@
 
 The node software for the Arithmos network: a [Hyperledger Besu](https://github.com/hyperledger/besu) validator image running QBFT consensus, and the restricted public JSON-RPC gateway in front of it.
 
-Arithmos is building toward PQAI-safe consensus and execution layers: post-quantum validator signing will follow the post-quantum work for QBFT in Hyperledger Besu.
+Arithmos is building toward PQAI-safe consensus and execution layers. User Ledger actions are already signed with ML-DSA-87. For the chain itself, Consensys, which maintains Besu, has [committed to making QBFT post-quantum ready](https://consensys.com/blog/our-post-quantum-commitment-to-enterprise-besu), with post-quantum accounts for QBFT planned for 2027; post-quantum validator signing follows that work.
 
 | | |
 | --- | --- |
