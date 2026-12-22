@@ -2,7 +2,7 @@
 
 The node software for the Arithmos network: a [Hyperledger Besu](https://github.com/hyperledger/besu) validator image running QBFT consensus, and the restricted public JSON-RPC gateway in front of it.
 
-Arithmos is building toward PQAI-safe consensus and execution layers. User Ledger actions are already signed with ML-DSA-87. For the chain itself, Consensys, which maintains Besu, has [committed to making QBFT post-quantum ready](https://consensys.com/blog/our-post-quantum-commitment-to-enterprise-besu), with post-quantum accounts for QBFT planned for 2027; post-quantum validator signing follows that work.
+User Ledger actions are already signed with ML-DSA-87. For consensus, Arithmos builds [Arithmos Besu](https://github.com/arithmos-labs/besu), a fork of Hyperledger Besu that adds ML-DSA-65 (NIST FIPS 204) seals to every QBFT block and signatures to every consensus message, next to ECDSA. [Arithmos Testnet](https://github.com/arithmos-labs/testnet) has required them since block 296,700 and runs on two validators; with the seals on it has [sustained 338.9 TPS and peaked at 700 TPS](https://github.com/arithmos-labs/testnet/blob/main/loadtest/RESULTS.md) on the same block time and gas limit as mainnet. Mainnet still runs upstream Besu `26.11.3` with ECDSA QBFT and moves to the fork the same way: validators switch client first, with seals off, then seals go to `dual` and then `required`, on the same chain and Chain ID. How the seals work: [PQ-SEALS.md](https://github.com/arithmos-labs/besu/blob/pq-seals-v1/docs/arithmos/PQ-SEALS.md).
 
 | | |
 | --- | --- |
