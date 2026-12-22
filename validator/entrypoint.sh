@@ -147,6 +147,31 @@ actual_validator_address="$(derive_validator_address)" ||
 [[ "${actual_validator_address,,}" == "${ARITHMOS_VALIDATOR_ADDRESS,,}" ]] ||
   die "validator key does not match ARITHMOS_VALIDATOR_ADDRESS."
 
+# Post-quantum (ML-DSA-65) seal key. It is a 32-byte seed created once on the persistent volume and
+# never printed or copied; Besu builds that support post-quantum QBFT seals read it through
+# ARITHMOS_PQ_KEY_FILE, log the public key for pqvalidatorkeys and write it to <key file>.pub.
+# Upstream Besu ignores the variable. Set ARITHMOS_PQ_KEY=off to leave the key out.
+PQ_KEY_FILE="${ARITHMOS_PQ_KEY_FILE:-$VOLUME_DIR/key.mldsa65}"
+if [[ "${ARITHMOS_PQ_KEY:-on}" != "off" ]]; then
+  case "$PQ_KEY_FILE" in "$VOLUME_DIR"/*) ;; *) die "ML-DSA-65 key must be inside the persistent volume." ;; esac
+  [[ ! -L "$PQ_KEY_FILE" ]] || die "ML-DSA-65 key path must not be a symlink."
+  if [[ ! -e "$PQ_KEY_FILE" ]]; then
+    pq_tmp="$(mktemp "$VOLUME_DIR/.key.mldsa65.XXXXXX")" ||
+      die "could not create a temporary ML-DSA-65 key file on the persistent volume."
+    chmod 0600 "$pq_tmp"
+    od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > "$pq_tmp" ||
+      die "could not create the ML-DSA-65 key."
+    printf '\n' >> "$pq_tmp"
+    [[ ! -e "$PQ_KEY_FILE" ]] || die "ML-DSA-65 key appeared during key generation; refusing to overwrite it."
+    mv "$pq_tmp" "$PQ_KEY_FILE"
+    printf 'Created the ML-DSA-65 seal key on the persistent volume.\n'
+  fi
+  [[ -f "$PQ_KEY_FILE" ]] && grep -Eq '^(0x)?[[:xdigit:]]{64}$' "$PQ_KEY_FILE" ||
+    die "ML-DSA-65 key must be a 32-byte hex seed on the persistent volume."
+  chmod 0600 "$PQ_KEY_FILE"
+  export ARITHMOS_PQ_KEY_FILE="$PQ_KEY_FILE"
+fi
+
 P2P_HOST="${ARITHMOS_P2P_HOST:-}"
 BOOTNODES="${ARITHMOS_BOOTNODES:-}"
 P2P_PORT="${ARITHMOS_P2P_PORT:-30303}"

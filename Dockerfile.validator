@@ -1,4 +1,7 @@
-FROM hyperledger/besu:26.11.3
+# Arithmos Besu (arithmos-labs/besu, branch pq-seals-v1), pinned to one commit: Besu 26.11.3 plus post-quantum
+# (ML-DSA-65) QBFT seals, which stay off until a QBFT transition in the genesis turns them on. Until then it runs
+# the chain exactly like Besu 26.11.3. The same digest runs the Arithmos Testnet validators and full node.
+FROM ghcr.io/arithmos-labs/besu:sha-6f932eb@sha256:d266b0ddf229dbe6fd3c900a2ed1caad2694695dd7f55d8ad6e8b26cd5077d22
 
 ENV ARITHMOS_VOLUME_DIR=/var/lib/arithmos \
     ARITHMOS_GENESIS_FILE=/var/lib/arithmos/genesis.json \

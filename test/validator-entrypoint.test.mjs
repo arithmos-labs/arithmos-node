@@ -213,3 +213,41 @@ test("The validator rejects wrong chain ID, genesis checksum, or key address", a
   assert.notEqual(wrongAddress.status, 0);
   assert.match(wrongAddress.stderr, /does not match ARITHMOS_VALIDATOR_ADDRESS/);
 });
+
+test("The validator creates its ML-DSA-65 seal key once on the volume and never prints it", async (t) => {
+  const fx = await fixture();
+  t.after(() => rm(fx.root, { recursive: true, force: true }));
+  const pqKey = path.join(fx.volume, "key.mldsa65");
+
+  const first = await run(fx);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /Created the ML-DSA-65 seal key on the persistent volume\./);
+  const seed = (await readFile(pqKey, "utf8")).trim();
+  assert.match(seed, /^[a-f0-9]{64}$/);
+  assert.ok(!first.stdout.includes(seed) && !first.stderr.includes(seed), "the seed is never printed");
+
+  const second = await run(fx);
+  assert.equal(second.status, 0, second.stderr);
+  assert.doesNotMatch(second.stdout, /Created the ML-DSA-65 seal key/);
+  assert.equal((await readFile(pqKey, "utf8")).trim(), seed, "an existing key is kept");
+});
+
+test("The validator refuses a malformed or outside ML-DSA-65 key, and skips it when turned off", async (t) => {
+  const fx = await fixture();
+  t.after(() => rm(fx.root, { recursive: true, force: true }));
+  const pqKey = path.join(fx.volume, "key.mldsa65");
+
+  await writeFile(pqKey, "not-a-seed\n");
+  const bad = await run(fx);
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr + bad.stdout, /32-byte hex seed/);
+
+  const outside = await run({ ...fx, env: { ...fx.env, ARITHMOS_PQ_KEY_FILE: path.join(fx.root, "elsewhere.mldsa65") } });
+  assert.notEqual(outside.status, 0);
+  assert.match(outside.stderr + outside.stdout, /inside the persistent volume/);
+
+  await rm(pqKey);
+  const off = await run({ ...fx, env: { ...fx.env, ARITHMOS_PQ_KEY: "off" } });
+  assert.equal(off.status, 0, off.stderr);
+  await assert.rejects(readFile(pqKey, "utf8"));
+});

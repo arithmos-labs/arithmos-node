@@ -2,7 +2,7 @@
 
 The node software for the Arithmos network: a [Hyperledger Besu](https://github.com/hyperledger/besu) validator image running QBFT consensus, and the restricted public JSON-RPC gateway in front of it.
 
-User Ledger actions are already signed with ML-DSA-87. For consensus, Arithmos builds [Arithmos Besu](https://github.com/arithmos-labs/besu), a fork of Hyperledger Besu that adds ML-DSA-65 (NIST FIPS 204) seals to every QBFT block and signatures to every consensus message, next to ECDSA. [Arithmos Testnet](https://github.com/arithmos-labs/testnet) has required them since block 296,700 and runs on two validators; with the seals on it has [sustained 338.9 TPS and peaked at 700 TPS](https://github.com/arithmos-labs/testnet/blob/main/loadtest/RESULTS.md) on the same block time and gas limit as mainnet. Mainnet still runs upstream Besu `26.11.3` with ECDSA QBFT and moves to the fork the same way: validators switch client first, with seals off, then seals go to `dual` and then `required`, on the same chain and Chain ID. How the seals work: [PQ-SEALS.md](https://github.com/arithmos-labs/besu/blob/pq-seals-v1/docs/arithmos/PQ-SEALS.md).
+User Ledger actions are already signed with ML-DSA-87. For consensus, Arithmos builds [Arithmos Besu](https://github.com/arithmos-labs/besu), a fork of Hyperledger Besu that adds ML-DSA-65 (NIST FIPS 204) seals to every QBFT block and signatures to every consensus message, next to ECDSA. [Arithmos Testnet](https://github.com/arithmos-labs/testnet) has required them since block 296,700 and runs on two validators; with the seals on it has [sustained 338.9 TPS and peaked at 700 TPS](https://github.com/arithmos-labs/testnet/blob/main/loadtest/RESULTS.md) on the same block time and gas limit as mainnet. Mainnet still runs ECDSA QBFT and moves to the fork the same way: the validator and full node images here now build from Arithmos Besu with the seals off, so a node runs the chain exactly as before; then a genesis transition turns the seals to `dual` and later to `required`, on the same chain and Chain ID. Anyone running a mainnet full node should move to these images before the `dual` block, which will be announced with its block number. A validator creates its ML-DSA-65 seal key on its own volume (`key.mldsa65`, never printed); `ARITHMOS_PQ_KEY=off` leaves it out. How the seals work: [PQ-SEALS.md](https://github.com/arithmos-labs/besu/blob/pq-seals-v1/docs/arithmos/PQ-SEALS.md).
 
 | | |
 | --- | --- |
@@ -16,10 +16,10 @@ User Ledger actions are already signed with ML-DSA-87. For consensus, Arithmos b
 ## Repository layout
 
 ```
-Dockerfile.validator   Besu validator image (hyperledger/besu:26.11.3)
-Dockerfile.fullnode    Besu full node image: syncs and verifies the chain, never proposes blocks
+Dockerfile.validator   Validator image on Arithmos Besu (Besu 26.11.3 plus ML-DSA-65 QBFT seals, off until the genesis turns them on)
+Dockerfile.fullnode    Full node image on Arithmos Besu: syncs and verifies the chain, never proposes blocks
 Dockerfile.rpc         Public RPC gateway image (Node.js)
-validator/             Validator entrypoint: volume, genesis, and key checks before Besu starts
+validator/             Validator entrypoint: volume, genesis, and key checks before Besu starts; creates the ML-DSA-65 seal key
 fullnode/              Full node entrypoint: volume, genesis, and peer checks before Besu starts
 rpc-gateway/           Read-only JSON-RPC gateway with per-client rate limits
 genesis/               Mainnet genesis (mainnet.json) and chain metadata (chain-info.json)
